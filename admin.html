@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickMart Admin — Inventory & Orders</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+  <!-- TOP BAR -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-xl font-extrabold"><span class="text-yellow-400">Quick</span><span class="text-green-600">Mart</span> <span class="text-gray-800 font-bold">Admin</span></span>
+        <span id="modeBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-200 text-gray-700">Demo Mode</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="text-sm font-semibold px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200">Storefront</a>
+        <button id="logoutBtn" onclick="logout()" class="hidden text-sm font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="max-w-md mx-auto mt-14 px-4">
+    <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <h1 class="text-xl font-bold text-gray-900">Admin Sign In</h1>
+      <p class="text-xs text-gray-500">Use your Firebase Email/Password admin account. If Firebase config is not set yet, you can continue in Local Demo Mode.</p>
+      <form onsubmit="login(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Admin Email</label>
+          <input type="email" id="adminEmail" required placeholder="admin@quickmart.local" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+          <input type="password" id="adminPassword" required placeholder="••••••••" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <p id="loginError" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm">Sign In</button>
+      </form>
+      <button id="demoLoginBtn" onclick="enterDemoAdmin()" class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-2 rounded-xl text-xs">
+        Continue in Local Demo Mode
+      </button>
+    </div>
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <main id="dashboardView" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- STATS -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs text-gray-500">Total Products</p>
+        <p id="statProducts" class="text-2xl font-extrabold text-gray-900 mt-1">0</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs text-gray-500">In Stock</p>
+        <p id="statInStock" class="text-2xl font-extrabold text-green-600 mt-1">0</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs text-gray-500">Orders</p>
+        <p id="statOrders" class="text-2xl font-extrabold text-gray-900 mt-1">0</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs text-gray-500">Revenue</p>
+        <p id="statRevenue" class="text-2xl font-extrabold text-gray-900 mt-1">₹0</p>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="flex gap-2">
+      <button id="tabProducts" onclick="switchTab('products')" class="px-4 py-2 rounded-xl text-sm font-bold bg-green-600 text-white">Products</button>
+      <button id="tabOrders" onclick="switchTab('orders')" class="px-4 py-2 rounded-xl text-sm font-bold bg-white border border-gray-200 text-gray-700">Orders</button>
+    </div>
+
+    <!-- PRODUCTS PANEL -->
+    <section id="productsPanel" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white border border-gray-200 rounded-2xl p-5 h-fit">
+        <h2 id="formTitle" class="font-bold text-base mb-4">Add New Product</h2>
+        <form onsubmit="saveProduct(event)" class="space-y-3">
+          <input type="hidden" id="editDocId" />
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Product Name</label>
+            <input type="text" id="pName" required placeholder="e.g., Amul Gold Milk" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Unit</label>
+              <input type="text" id="pUnit" required placeholder="500 ml" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Category</label>
+              <select id="pCategory" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                <option>Dairy & Breakfast</option>
+                <option>Fruits & Veg</option>
+                <option>Snacks</option>
+                <option>Beverages</option>
+                <option>Personal Care</option>
+                <option>Household</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Price (₹)</label>
+              <input type="number" id="pPrice" required min="1" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">MRP (₹)</label>
+              <input type="number" id="pMrp" required min="1" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Emoji Fallback</label>
+              <input type="text" id="pEmoji" value="📦" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Image URL</label>
+              <input type="url" id="pImageUrl" placeholder="https://..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-sm font-medium pt-1">
+            <input type="checkbox" id="pInStock" checked class="rounded text-green-600"> In Stock
+          </label>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm">Save Product</button>
+            <button type="button" onclick="resetProductForm()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h2 class="font-bold text-base">Inventory</h2>
+          <button onclick="seedDemoProducts()" class="text-xs font-semibold text-green-700 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg">Seed Sample Items</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-xs uppercase text-gray-500 border-b">
+              <tr>
+                <th class="px-4 py-3">Item</th>
+                <th class="px-4 py-3">Price</th>
+                <th class="px-4 py-3">Stock</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORDERS PANEL -->
+    <section id="ordersPanel" class="hidden space-y-3"></section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    // PASTE THE SAME FIREBASE WEB APP CONFIG AS index.html
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKhCPzh76Rg6X1IkWYPHI4Fi5sc3zvr2M",
+      authDomain: "quick-mart-4a69b.firebaseapp.com",
+      projectId: "quick-mart-4a69b",
+      storageBucket: "quick-mart-4a69b.firebasestorage.app",
+      messagingSenderId: "1096353624283",
+      appId: "1:1096353624283:web:cc31a78913ac2c83f4dcfe",
+      measurementId: "G-GVGNSWH26C"
+    };
+
+    const USE_FIREBASE = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+    let auth = null, db = null;
+
+    let products = JSON.parse(localStorage.getItem("quickmart_demo_products")) || [];
+    let orders = JSON.parse(localStorage.getItem("quickmart_orders")) || [];
+
+    if (USE_FIREBASE) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = "Firebase Live";
+      badge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-100 text-green-700";
+      document.getElementById("demoLoginBtn").classList.add("hidden");
+
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          showDashboard();
+          subscribeFirestore();
+        } else {
+          showLogin();
+        }
+      });
+    }
+
+    function subscribeFirestore() {
+      onSnapshot(collection(db, "products"), (snap) => {
+        products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      });
+      onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+        orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      }, () => {
+        onSnapshot(collection(db, "orders"), (snap) => {
+          orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAll();
+        });
+      });
+    }
+
+    function showLogin() {
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+    }
+
+    function showDashboard() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      renderAll();
+    }
+
+    window.login = async function(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("loginError");
+      errEl.classList.add("hidden");
+      if (!USE_FIREBASE) { enterDemoAdmin(); return; }
+      try {
+        await signInWithEmailAndPassword(auth, document.getElementById("adminEmail").value, document.getElementById("adminPassword").value);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    window.enterDemoAdmin = function() {
+      showDashboard();
+    };
+
+    window.logout = async function() {
+      if (USE_FIREBASE && auth) await signOut(auth);
+      showLogin();
+    };
+
+    window.switchTab = function(tab) {
+      const isProd = tab === "products";
+      document.getElementById("productsPanel").classList.toggle("hidden", !isProd);
+      document.getElementById("ordersPanel").classList.toggle("hidden", isProd);
+      document.getElementById("tabProducts").className = isProd ? "px-4 py-2 rounded-xl text-sm font-bold bg-green-600 text-white" : "px-4 py-2 rounded-xl text-sm font-bold bg-white border border-gray-200 text-gray-700";
+      document.getElementById("tabOrders").className = !isProd ? "px-4 py-2 rounded-xl text-sm font-bold bg-green-600 text-white" : "px-4 py-2 rounded-xl text-sm font-bold bg-white border border-gray-200 text-gray-700";
+    };
+
+    window.saveProduct = async function(e) {
+      e.preventDefault();
+      const docId = document.getElementById("editDocId").value;
+      const payload = {
+        name: document.getElementById("pName").value.trim(),
+        unit: document.getElementById("pUnit").value.trim(),
+        category: document.getElementById("pCategory").value,
+        price: Number(document.getElementById("pPrice").value),
+        mrp: Number(document.getElementById("pMrp").value),
+        emoji: document.getElementById("pEmoji").value.trim() || "📦",
+        imageUrl: document.getElementById("pImageUrl").value.trim(),
+        inStock: document.getElementById("pInStock").checked
+      };
+
+      if (USE_FIREBASE && db) {
+        if (docId) await updateDoc(doc(db, "products", docId), payload);
+        else await addDoc(collection(db, "products"), { ...payload, createdAt: serverTimestamp() });
+      } else {
+        if (docId) products = products.map(p => p.id === docId ? { ...p, ...payload } : p);
+        else products.push({ id: String(Date.now()), ...payload });
+        localStorage.setItem("quickmart_demo_products", JSON.stringify(products));
+        renderAll();
+      }
+      resetProductForm();
+    };
+
+    window.editProduct = function(id) {
+      const p = products.find(x => String(x.id) === String(id));
+      if (!p) return;
+      document.getElementById("editDocId").value = p.id;
+      document.getElementById("formTitle").textContent = "Edit Product";
+      document.getElementById("pName").value = p.name || "";
+      document.getElementById("pUnit").value = p.unit || "";
+      document.getElementById("pCategory").value = p.category || "Dairy & Breakfast";
+      document.getElementById("pPrice").value = p.price || 0;
+      document.getElementById("pMrp").value = p.mrp || 0;
+      document.getElementById("pEmoji").value = p.emoji || "📦";
+      document.getElementById("pImageUrl").value = p.imageUrl || "";
+      document.getElementById("pInStock").checked = p.inStock !== false;
+    };
+
+    window.toggleStock = async function(id, current) {
+      if (USE_FIREBASE && db) {
+        await updateDoc(doc(db, "products", id), { inStock: !current });
+      } else {
+        products = products.map(p => String(p.id) === String(id) ? { ...p, inStock: !current } : p);
+        localStorage.setItem("quickmart_demo_products", JSON.stringify(products));
+        renderAll();
+      }
+    };
+
+    window.deleteProduct = async function(id) {
+      if (!confirm("Delete this product?")) return;
+      if (USE_FIREBASE && db) {
+        await deleteDoc(doc(db, "products", id));
+      } else {
+        products = products.filter(p => String(p.id) !== String(id));
+        localStorage.setItem("quickmart_demo_products", JSON.stringify(products));
+        renderAll();
+      }
+    };
+
+    window.resetProductForm = function() {
+      document.getElementById("editDocId").value = "";
+      document.getElementById("formTitle").textContent = "Add New Product";
+      document.getElementById("pName").value = "";
+      document.getElementById("pUnit").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pMrp").value = "";
+      document.getElementById("pEmoji").value = "📦";
+      document.getElementById("pImageUrl").value = "";
+      document.getElementById("pInStock").checked = true;
+    };
+
+    window.seedDemoProducts = async function() {
+      const samples = [
+        { name: "Amul Taaza Milk", unit: "500 ml", category: "Dairy & Breakfast", price: 27, mrp: 28, emoji: "🥛", imageUrl: "", inStock: true },
+        { name: "Brown Bread", unit: "400 g", category: "Dairy & Breakfast", price: 45, mrp: 50, emoji: "🍞", imageUrl: "", inStock: true },
+        { name: "Fresh Shimla Apples", unit: "500 g", category: "Fruits & Veg", price: 95, mrp: 120, emoji: "🍎", imageUrl: "", inStock: true },
+        { name: "Salted Potato Chips", unit: "50 g", category: "Snacks", price: 20, mrp: 20, emoji: "🥔", imageUrl: "", inStock: true }
+      ];
+      if (USE_FIREBASE && db) {
+        for (const s of samples) await addDoc(collection(db, "products"), { ...s, createdAt: serverTimestamp() });
+      } else {
+        products = samples.map((s, i) => ({ id: String(i + 1), ...s }));
+        localStorage.setItem("quickmart_demo_products", JSON.stringify(products));
+        renderAll();
+      }
+    };
+
+    window.updateOrderStatus = async function(id, status) {
+      if (USE_FIREBASE && db) {
+        await updateDoc(doc(db, "orders", id), { status });
+      } else {
+        orders = orders.map(o => String(o.id) === String(id) ? { ...o, status } : o);
+        localStorage.setItem("quickmart_orders", JSON.stringify(orders));
+        renderAll();
+      }
+    };
+
+    function renderAll() {
+      document.getElementById("statProducts").textContent = products.length;
+      document.getElementById("statInStock").textContent = products.filter(p => p.inStock !== false).length;
+      document.getElementById("statOrders").textContent = orders.length;
+      const revenue = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      document.getElementById("statRevenue").textContent = `₹${revenue}`;
+
+      const tbody = document.getElementById("productsTableBody");
+      tbody.innerHTML = products.length === 0
+        ? `<tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">No products yet. Add one or click "Seed Sample Items".</td></tr>`
+        : products.map(p => `
+          <tr>
+            <td class="px-4 py-3 font-semibold text-gray-900">${p.emoji || "📦"} ${p.name} <span class="block text-xs text-gray-400 font-normal">${p.unit || ""} • ${p.category || ""}</span></td>
+            <td class="px-4 py-3 font-bold">₹${p.price}</td>
+            <td class="px-4 py-3">
+              <button onclick="toggleStock('${p.id}', ${p.inStock !== false})" class="text-xs font-bold px-2.5 py-1 rounded-full ${p.inStock !== false ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}">
+                ${p.inStock !== false ? "In Stock" : "Out"}
+              </button>
+            </td>
+            <td class="px-4 py-3 text-right space-x-2">
+              <button onclick="editProduct('${p.id}')" class="text-blue-600 hover:underline text-xs font-semibold">Edit</button>
+              <button onclick="deleteProduct('${p.id}')" class="text-red-600 hover:underline text-xs font-semibold">Delete</button>
+            </td>
+          </tr>
+        `).join("");
+
+      const ordersPanel = document.getElementById("ordersPanel");
+      ordersPanel.innerHTML = orders.length === 0
+        ? `<div class="bg-white border border-gray-200 rounded-2xl p-8 text-center text-gray-500">No orders yet.</div>`
+        : orders.map(o => `
+          <div class="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <p class="font-bold text-sm text-gray-900">#${o.orderId || o.id} • ₹${o.total || 0} <span class="text-xs font-normal text-gray-500">(${o.payment || "COD"})</span></p>
+              <p class="text-xs text-gray-600">${o.customer?.name || ""} • ${o.customer?.phone || ""} • ${o.customer?.address || ""}</p>
+              <p class="text-xs text-gray-500">${(o.items || []).map(i => `${i.qty}× ${i.name}`).join(", ")}</p>
+            </div>
+            <select onchange="updateOrderStatus('${o.id}', this.value)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              ${["Packing", "Out for Delivery", "Delivered", "Cancelled"].map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+            </select>
+          </div>
+        `).join("");
+    }
+  </script>
+</body>
+</html>
